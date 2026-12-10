@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Connect Card Extra · Demo</title>
+<link rel="icon" href="/favicon.png">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f5ef;color:#171c19;font:16px/1.5 system-ui,sans-serif}header{background:#15261e;color:white;padding:18px max(20px,calc((100% - 1080px)/2));display:flex;gap:20px;align-items:center;justify-content:space-between}header img{width:155px;max-width:48vw;display:block}main{max-width:1080px;margin:auto;padding:28px 18px 60px}h1{font-size:clamp(30px,5vw,48px);letter-spacing:-.05em;margin:6px 0}h2,h3,p{margin:0 0 12px}button,select,input,textarea,a.action{font:inherit;border-radius:8px;padding:10px 12px}button,a.action{display:inline-block;cursor:pointer;background:#176246;border:1px solid #176246;color:white;text-decoration:none}button.secondary{background:white;color:#176246}input,select,textarea{width:100%;border:1px solid #aeb8ad;background:white;color:inherit}label{display:block;margin-bottom:12px}nav,.row{display:flex;flex-wrap:wrap;align-items:center;gap:10px}nav{margin:18px 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px;margin:18px 0}.panel{padding:20px;background:white;border:1px solid #dce1d7;border-radius:14px;margin-bottom:12px}.metric{display:block;font-size:28px;font-weight:700}.muted,small{color:#526159}.profile{max-width:600px;margin:auto}.profile section{border-top:1px solid #dce1d7;padding-top:16px;margin-top:16px}.lead{border-top:1px solid #dce1d7;padding-top:16px;margin-top:16px}.lead form{margin-top:12px}.lead label{flex:1 1 150px}.queue{background:#e6f2e8}.template{max-width:370px}[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><img src="/connect-card-logo.png" alt="Connect Card"><strong>Extra · Demo</strong></header>
+<main>
+<p class="muted">Demo menggunakan data contoh. Gunakan nombor ujian sahaja.</p>
+<label class="template">Templat <select id="template"></select></label>
+<nav aria-label="Paparan demo">
+<button id="profileButton" type="button">Profil prospek</button>
+<button id="crmButton" type="button" class="secondary">Dashboard Extra</button>
+</nav>
+<p id="notice" role="status"></p>
+<div id="view"></div>
+</main>
+<script>
+const templates = {
+  direct: {name:'Jualan Langsung', person:'Sara · Konsultan Produk', heading:'Produk pilihan', offers:['Set Percubaan','Pakej Keluarga'], action:'Tanya produk', fields:[['kuantiti','Kuantiti','number'],['minat','Apa yang anda cari?','text']]},
+  protection: {name:'Takaful / Insurans', person:'Hana · Perunding Perlindungan', heading:'Pilihan konsultasi', offers:['Perlindungan Keluarga','Kad Perubatan'], action:'Minta konsultasi', fields:[['masa','Masa untuk dihubungi','datetime-local'],['topik','Apa yang anda mahu bincang?','text']]},
+  property: {name:'Hartanah', person:'Azri · Perunding Hartanah', heading:'Listing pilihan', offers:['Rumah Teres Wakaf Che Yeh','Apartmen Kota Bharu'], action:'Minta slot viewing', fields:[['masa','Masa pilihan untuk viewing','datetime-local'],['lokasi','Kawasan pilihan','text']]},
+  investment: {name:'Unit Amanah', person:'Farah · Perunding Unit Amanah', heading:'Sesi penerangan', offers:['Pengenalan Unit Amanah','Sesi Semakan Matlamat'], action:'Minta sesi penerangan', fields:[['masa','Masa untuk dihubungi','datetime-local'],['topik','Topik yang ingin dibincangkan','text']]},
+  freelance: {name:'Freelancer', person:'Danial · Freelancer', heading:'Portfolio & pakej', offers:['Landing Page','Website Katalog'], action:'Minta sebut harga', fields:[['projek','Ringkasan projek','text'],['bajet','Anggaran bajet (RM)','number']]},
+  general: {name:'Umum', person:'Aiman · Pemilik Bisnes', heading:'Produk & servis', offers:['Pakej Asas','Pakej Lengkap'], action:'Minta maklumat lanjut', fields:[['tujuan','Apa yang anda perlukan?','text']]}
+};
+const statuses = {new:'Baharu', open:'Dalam susulan', won:'Berjaya close', lost:'Tidak berjaya'};
+const storageKey = 'connectcard-extra-demo-v1';
+const view = document.querySelector('#view');
+const select = document.querySelector('#template');
+const notice = document.querySelector('#notice');
+const query = new URLSearchParams(location.search);
+let template = Object.hasOwn(templates, query.get('template')) ? query.get('template') : 'property';
+let mode = 'profile';
+let leads;
+try { leads = JSON.parse(localStorage.getItem(storageKey) || 'null'); } catch { leads = null; }
+if (!Array.isArray(leads)) {
+  const yesterday = new Date(Date.now() - 86400000);
+  leads = Object.entries(templates).flatMap(([key, t]) => [
+    {id:key+'-1', template:key, name:'Aina', phone:'', offer:t.offers[0], status:'open', last:yesterday.toISOString(), next:yesterday.toISOString(), note:'Tanya sama ada prospek sudah sedia untuk sambung.'},
+    {id:key+'-2', template:key, name:'Hakim', phone:'', offer:t.offers[1], status:'won', last:yesterday.toISOString(), next:'', note:''}
+  ]);
+}
+const html = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+const signedDate = value => value ? new Intl.DateTimeFormat('ms-MY',{dateStyle:'medium',timeStyle:'short'}).format(new Date(value)) : 'Belum ada';
+function localDate(value) {
+  if (!value) return '';
+  const date = new Date(value);
+  return new Date(date.getTime() - date.getTimezoneOffset()*60000).toISOString().slice(0,16);
+}
+function save(message) {
+  try { localStorage.setItem(storageKey, JSON.stringify(leads)); notice.textContent = message; }
+  catch { notice.textContent = message + ' Data tersedia sementara dalam tab ini.'; }
+}
+function offerLink(key, offer) {
+  const url = new URL(location.origin + location.pathname);
+  url.searchParams.set('template', key);
+  url.searchParams.set('offer', offer);
+  return url.href;
+}
+function renderProfile(t) {
+  const chosen = query.get('template') === template ? query.get('offer') : null;
+  const offers = t.offers.includes(chosen) ? [chosen] : t.offers;
+  view.innerHTML = '<article class="panel profile"><h1>'+t.person+'</h1><h2>'+t.heading+'</h2>'+offers.map((offer,index) =>
+    '<section><h3>'+offer+'</h3><div class="row"><button data-toggle="'+index+'" aria-expanded="false">'+t.action+'</button><button class="secondary" data-share="'+html(offer)+'">Kongsi tawaran</button></div>'+
+    '<form hidden data-offer="'+html(offer)+'"><p></p><label>Nama<input name="name" maxlength="80" required></label><label>Nombor WhatsApp<input name="phone" type="tel" maxlength="18" required></label>'+
+    t.fields.map(([key,label,type])=>'<label>'+label+'<input name="'+key+'" type="'+type+'" maxLength="160" '+(type==='number'?'min="1"':'')+'></label>').join('')+
+    '<p>Nombor anda dikongsi dengan pemilik profil untuk menjawab permintaan ini.</p><button>Hantar permintaan</button></form></section>').join('')+'</article>';
+  view.querySelectorAll('[data-toggle]').forEach(button=>button.onclick=()=>{
+    const form=button.closest('section').querySelector('form');
+    form.hidden=!form.hidden;
+    button.setAttribute('aria-expanded', String(!form.hidden));
+    if(!form.hidden) form.elements.name.focus();
+  });
+  view.querySelectorAll('[data-share]').forEach(button=>button.onclick=async()=>{
+    const url=offerLink(template,button.dataset.share);
+    try{await navigator.clipboard.writeText(url);notice.textContent='Pautan tawaran disalin.';}
+    catch{window.prompt('Salin pautan tawaran',url);}
+  });
+  view.querySelectorAll('form').forEach(form=>form.onsubmit=event=>{
+    event.preventDefault();
+    const data=new FormData(form);
+    const phone=String(data.get('phone')).replace(/[\s()-]/g,'');
+    const name=String(data.get('name')).trim();
+    if(!name || !/^(?:\+?60|0)1\d{8,9}$/.test(phone)){
+      notice.textContent='Masukkan nama dan nombor telefon bimbit Malaysia yang sah.';
+      return;
+    }
+    const details=t.fields.map(([key,label,type])=>{
+      const value=String(data.get(key)||'').trim();
+      return value ? label+': '+(type==='datetime-local'?signedDate(value):value) : '';
+    }).filter(Boolean);
+    leads.unshift({id:crypto.randomUUID(),template,name,phone:phone.replace(/^(?:\+?60|0)/,'60'),offer:form.dataset.offer,status:'new',last:'',next:'',note:'',details});
+    save('Permintaan disimpan. Buka Dashboard Extra untuk lihat rekod demo.');
+    form.reset();
+    form.hidden=true;
+    form.closest('section').querySelector('[data-toggle]').setAttribute('aria-expanded','false');
+  });
+}
+function renderDashboard() {
+  const records=leads.filter(lead=>lead.template===template);
+  const active=records.filter(lead=>lead.status==='new'||lead.status==='open');
+  const due=active.filter(lead=>lead.next&&Date.parse(lead.next)<=Date.now());
+  const won=records.filter(lead=>lead.status==='won').length;
+  const lost=records.filter(lead=>lead.status==='lost').length;
+  const rate=won+lost ? Math.round(100*won/(won+lost))+'%' : '—';
+  const metrics=[['Jumlah prospek',records.length],['Dalam proses',active.length],['Berjaya close',won],['Tidak berjaya',lost],['Kadar close',rate]];
+  const sorted=[...due,...active.filter(lead=>!due.includes(lead)),...records.filter(lead=>!active.includes(lead))];
+  view.innerHTML='<h1>Dashboard Extra</h1><div class="grid">'+metrics.map(([title,value])=>'<div class="panel"><span class="metric">'+value+'</span>'+title+'</div>').join('')+
+  '</div><p class="muted">Kadar close = berjaya close ÷ semua prospek yang sudah ada keputusan.</p><section class="panel queue"><h2>Susulan hari ini</h2><p>'+due.length+' prospek sudah sampai tarikh susulan. Prospek ini dipaparkan dahulu.</p></section>'+
+  '<section class="panel"><h2>Prospek</h2>'+sorted.map(lead=>{
+    const message='Hi '+lead.name+', terima kasih kerana berminat dengan '+lead.offer+'. Ini pautan tawaran untuk rujukan: '+offerLink(template,lead.offer);
+    const whatsapp=lead.phone?'https://wa.me/'+lead.phone+'?text='+encodeURIComponent(message):'';
+    return '<article class="lead"><h3>'+html(lead.name)+' · '+html(lead.offer)+'</h3><p>'+html(statuses[lead.status])+' · Terakhir dihubungi: '+signedDate(lead.last)+'</p><p>Susulan seterusnya: '+signedDate(lead.next)+'</p>'+
+      (lead.details||[]).map(detail=>'<p class="muted">'+html(detail)+'</p>').join('')+
+      '<div class="row">'+(whatsapp?'<a class="action" target="_blank" rel="noopener noreferrer" href="'+html(whatsapp)+'">Follow Up di WhatsApp</a>':'<small>Rekod contoh tanpa nombor telefon.</small>')+
+      '<button class="secondary" data-log="'+lead.id+'">Tandakan sudah dihubungi</button></div>'+
+      '<form data-lead="'+lead.id+'"><div class="row"><label>Status<select name="status">'+Object.entries(statuses).map(([key,label])=>'<option value="'+key+'" '+(key===lead.status?'selected':'')+'>'+label+'</option>').join('')+'</select></label>'+
+      '<label>Tarikh susulan<input name="next" type="datetime-local" value="'+localDate(lead.next)+'"></label></div><label>Nota<textarea name="note" maxlength="500">'+html(lead.note)+'</textarea></label><button>Simpan</button></form></article>';
+  }).join('')+'</section>';
+  view.querySelectorAll('[data-log]').forEach(button=>button.onclick=()=>{
+    const lead=leads.find(item=>item.id===button.dataset.log);
+    lead.last=new Date().toISOString();
+    if(lead.status==='new') lead.status='open';
+    if(lead.next && Date.parse(lead.next)<=Date.now()) lead.next='';
+    save('Susulan direkodkan.');
+    renderDashboard();
+  });
+  view.querySelectorAll('form').forEach(form=>form.onsubmit=event=>{
+    event.preventDefault();
+    const lead=leads.find(item=>item.id===form.dataset.lead);
+    const data=new FormData(form);
+    lead.status=data.get('status');
+    lead.next=data.get('next') && ['new','open'].includes(lead.status) ? new Date(data.get('next')).toISOString() : '';
+    lead.note=data.get('note');
+    save('Rekod prospek dikemas kini.');
+    renderDashboard();
+  });
+}
+function render(){
+  document.querySelector('#profileButton').classList.toggle('secondary',mode!=='profile');
+  document.querySelector('#crmButton').classList.toggle('secondary',mode!=='crm');
+  if(mode==='profile') renderProfile(templates[template]); else renderDashboard();
+}
+select.innerHTML=Object.entries(templates).map(([key,t])=>'<option value="'+key+'">'+t.name+'</option>').join('');
+select.value=template;
+select.onchange=()=>{template=select.value;notice.textContent='';render();};
+document.querySelector('#profileButton').onclick=()=>{mode='profile';notice.textContent='';render();};
+document.querySelector('#crmButton').onclick=()=>{mode='crm';notice.textContent='';render();};
+render();
+</script>
+</body>
+</html>
