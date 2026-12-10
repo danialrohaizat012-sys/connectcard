@@ -162,6 +162,10 @@ footer{border-top:1px solid var(--line-soft);padding:36px 0 calc(36px + env(safe
 footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 footer a{color:var(--muted)}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.btn{transition:none}}
+.card-preview{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;text-align:center}
+.card-preview figure{margin:0;min-width:0}.card-preview img{display:block;width:100%;height:auto;border-radius:9px}
+.card-preview figcaption,.card-preview p{color:var(--muted);font-size:.85rem;margin:8px 0 0}.card-preview p{grid-column:1/-1}
+@media(max-width:460px){.card-preview{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -192,33 +196,10 @@ footer a{color:var(--muted)}
       </div>
     </div>
 
-    <div class="visual" aria-label="Contoh kad dan chat yang terbuka selepas tap">
-      <div class="card" aria-hidden="true">
-        <svg viewBox="0 0 856 540" preserveAspectRatio="xMidYMid slice">
-          <g fill="none">
-            <circle cx="640" cy="270" r="54" stroke="#3A3A42" stroke-width="2"/>
-            <circle cx="640" cy="270" r="88" stroke="#1E1E23" stroke-width="1.6"/>
-            <circle cx="640" cy="270" r="122" stroke="#1E1E23" stroke-width="1.6"/>
-            <circle cx="640" cy="270" r="156" stroke="#1E1E23" stroke-width="1.6"/>
-            <circle cx="640" cy="270" r="190" stroke="#1E1E23" stroke-width="1.6"/>
-            <circle cx="640" cy="270" r="224" stroke="#1E1E23" stroke-width="1.6"/>
-            <circle cx="640" cy="270" r="258" stroke="#1E1E23" stroke-width="1.6"/>
-            <circle cx="640" cy="270" r="292" stroke="#1E1E23" stroke-width="1.6"/>
-            <circle cx="640" cy="270" r="326" stroke="#1E1E23" stroke-width="1.6"/>
-          </g>
-          <g fill="none" stroke="#C8C8CF" stroke-width="3" stroke-linecap="round">
-            <path d="M626 258 a16 16 0 0 1 0 24"/><path d="M639 247 a31 31 0 0 1 0 46"/><path d="M652 236 a46 46 0 0 1 0 68"/>
-          </g>
-        </svg>
-        <div class="cm">CONNECT CARD</div>
-        <div class="ct">Tap untuk WhatsApp</div>
-        <div class="cs">Dekatkan telefon pada kad</div>
-      </div>
-      <div class="chat" aria-hidden="true">
-        <div class="chat-h"><div class="avatar">A</div><div>Ahmad<small>Chat baru dibuka</small></div></div>
-        <div class="compose"><div class="bubble">Hi Ahmad, salam kenal! 👋</div><div class="send"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M3 20.5v-6.2L13 12 3 9.7V3.5L22 12z"/></svg></div></div>
-        <div class="chat-foot">Mesej dah ditaip. Mereka cuma tekan Hantar.</div>
-      </div>
+    <div class="card-preview">
+      <figure><img src="/connect-card-front.webp" width="720" height="454" alt="Muka depan Connect Card hitam matte dengan logo dua C"><figcaption>Depan</figcaption></figure>
+      <figure><img src="/connect-card-back.webp" width="720" height="454" alt="Muka belakang Connect Card dengan contoh QR dan nombor siri"><figcaption>Belakang</figcaption></figure>
+      <p>Mockup reka bentuk versi 2. QR dipaparkan sebagai contoh.</p>
     </div>
   </div>
 </div>
